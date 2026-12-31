@@ -36,7 +36,7 @@ pour garder les données.
 
 1. Crée un dépôt GitHub et envoie-y tout ce dossier (y compris `.github/workflows/build-ipa.yml`).
 2. Onglet **Actions** › **Construire l'IPA et publier la page** › **Run workflow**.
-3. Après quelques minutes, télécharge l'artefact **Flechettes-ipa** (un zip qui contient `Flechettes.ipa`).
+3. Après quelques minutes, télécharge un des artefacts **Flechettes-ipa-…** (un zip qui contient `Flechettes.ipa`).
 4. Installe l'IPA avec **Sideloadly** (Windows ou Mac) et ton identifiant Apple.
 
 En dépôt public, la compilation est gratuite. En dépôt privé, elle consomme ton quota de minutes

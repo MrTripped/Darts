@@ -12,15 +12,21 @@ permissions:
 
 jobs:
   ipa:
-    name: IPA (Mac)
-    runs-on: macos-latest
+    name: IPA (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # Deux types de Mac en parallèle : le premier disponible fournit l'IPA.
+        os: [ macos-latest, macos-15-intel ]
     steps:
       - uses: actions/checkout@v4
       - name: Compiler l'IPA non signée
         run: bash build_ipa.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Flechettes-ipa
+          name: Flechettes-ipa-${{ matrix.os }}
           path: build/Flechettes.ipa
 
   page:
