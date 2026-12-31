@@ -113,13 +113,20 @@ final class Bridge: NSObject, WKScriptMessageHandler {
     /// Requêtes des téléphones des joueurs : la page elle-même, ou l'API traitée par le JavaScript de l'appli.
     private func route(_ request: HTTPRequest, respond: @escaping (HTTPResponse) -> Void) {
         let path = request.path
-        if request.method == "GET" && (path == "/" || path.hasPrefix("/?") || path.hasPrefix("/index.html")) {
-            if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web"),
-               let data = try? Data(contentsOf: url) {
-                respond(HTTPResponse(status: 200, type: "text/html; charset=utf-8", body: data))
-            } else {
-                respond(HTTPResponse(status: 500, type: "text/plain; charset=utf-8", body: Data("Page introuvable".utf8)))
+        if request.method == "GET" && !path.hasPrefix("/api/") {
+            // Fichiers de l'appli (page, configuration…) pris dans le dossier « web » embarqué.
+            let clean = path.split(separator: "?").first.map(String.init) ?? "/"
+            let name = clean == "/" ? "index.html" : String(clean.dropFirst())
+            let types = ["html": "text/html; charset=utf-8", "js": "application/javascript; charset=utf-8",
+                         "css": "text/css; charset=utf-8", "png": "image/png", "json": "application/json"]
+            guard !name.isEmpty, !name.contains(".."), !name.contains("/"),
+                  let folder = Bundle.main.url(forResource: "web", withExtension: nil),
+                  let data = try? Data(contentsOf: folder.appendingPathComponent(name)) else {
+                respond(HTTPResponse(status: 404, type: "text/plain; charset=utf-8", body: Data("Introuvable".utf8)))
+                return
             }
+            let ext = (name as NSString).pathExtension.lowercased()
+            respond(HTTPResponse(status: 200, type: types[ext] ?? "application/octet-stream", body: data))
             return
         }
         guard path.hasPrefix("/api/"), let webView = webView else {

@@ -1,0 +1,22 @@
+{
+  "rules": {
+    "index": {
+      ".read": true,
+      "$tid": { ".write": "auth != null && root.child('editors').child($tid).child(auth.uid).exists()" }
+    },
+    "tours": {
+      "$tid": {
+        ".read": true,
+        ".write": "auth != null && root.child('editors').child($tid).child(auth.uid).exists()"
+      }
+    },
+    "secrets": {
+      "$tid": { ".write": "auth != null && !data.exists() && newData.isString() && newData.val().length >= 16" }
+    },
+    "editors": {
+      "$tid": {
+        "$uid": { ".write": "auth != null && auth.uid === $uid && newData.val() === root.child('secrets').child($tid).val()" }
+      }
+    }
+  }
+}

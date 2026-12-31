@@ -1,9 +1,10 @@
 # Fléchettes, appli iPhone
 
 Parties en 501 / 301 / 701 (double ou simple out), suggestions de finish, annonce vocale,
-tournois (élimination directe ou poules + phase finale) répartis sur les cibles disponibles,
-stats par joueur, et arbitrage par QR code depuis le téléphone des joueurs.
-Tout fonctionne hors ligne, les données restent sur l'iPhone.
+tournois (élimination directe ou poules + phase finale automatique) répartis sur les cibles disponibles,
+stats par joueur, arbitrage par QR code depuis le téléphone des joueurs et page publique des tournois en cours.
+Les parties et les tournois « sur ce téléphone » marchent sans Internet ; les tournois « en ligne »
+sont enregistrés sur Firebase et continuent même quand ton iPhone est éteint.
 
 ## 1. Installer avec un Mac (le plus simple)
 
@@ -42,39 +43,48 @@ pour garder les données.
 En dépôt public, la compilation est gratuite. En dépôt privé, elle consomme ton quota de minutes
 gratuites (les machines macOS en consomment davantage).
 
-## Arbitrage par QR code
+## Tournois en ligne (Firebase)
 
-Dans un tournoi, bouton **QR codes d'arbitrage** : un QR code par cible. Les joueurs le scannent avec
-l'appareil photo, la page s'ouvre dans leur navigateur (rien à installer), ils comptent leur match
-eux-mêmes et les scores arrivent en direct sur ton téléphone. À la fin, **Match suivant sur la cible**
-affiche le match suivant attribué à cette cible. Pour une partie hors tournoi : bouton **QR arbitrage**
-dans l'écran de la partie.
+À la création d'un tournoi, la case **Tournoi en ligne** est cochée : le tournoi est enregistré sur
+Firebase (projet `darts-737ae`) et ne dépend plus de ton téléphone.
 
-Deux modes, au choix en haut de l'écran des QR codes :
+- Bouton **QR codes et page publique** : un QR code par cible, à donner aux joueurs, plus les QR de la
+  page publique.
+- Les joueurs scannent le QR de leur cible : la page s'ouvre sur `https://mrtripped.github.io/Darts/`.
+  Ils comptent leur match, ou saisissent le résultat s'ils ont joué sans compter. Le tableau avance tout
+  seul, la phase finale se lance seule après les poules, et le match suivant s'affiche sur la cible.
+  Ton téléphone peut être éteint, il leur faut juste du réseau (4G ou n'importe quel Wi-Fi).
+- **Page publique** : `https://mrtripped.github.io/Darts/#live` liste les tournois en cours (et ceux
+  terminés dans la semaine). Chaque tournoi a sa page en direct (cibles, scores restants, poules,
+  tableau, stats). Tout le monde peut la consulter, personne ne peut y modifier les scores.
+- **Sécurité** : la lecture est publique. Pour modifier un tournoi, il faut la clé contenue dans les QR
+  codes des cibles ; c'est vérifié par les règles de la base (`firebase-rules.json`, à coller dans
+  Realtime Database › Règles). La configuration `Flechettes/web/firebase-config.js` n'est pas secrète,
+  Firebase est conçu pour qu'elle soit publique.
+- Tu peux aussi gérer un tournoi en ligne depuis l'appli quand tu es là (compter un match, saisir un
+  résultat, changer le nombre de cibles) : tout se met à jour partout en direct.
+- Le plan gratuit de Firebase suffit pour un club (de l'ordre de 100 connexions simultanées).
 
-- **Par Internet** (par défaut) : la page des joueurs est publiée sur GitHub Pages
-  (`https://mrtripped.github.io/Darts/`) et les scores passent par un relais MQTT public gratuit
-  (`broker.emqx.io`). Il faut juste du réseau (4G ou n'importe quel Wi-Fi) sur ton téléphone et sur
-  ceux des joueurs. Les messages sont chiffrés avec la clé contenue dans le QR code : le relais ne voit
-  passer que des données illisibles, et sans le QR personne ne peut lire ni modifier les scores.
-  Le relais public est gratuit mais sans garantie ; tu peux mettre le tien (Mosquitto avec WebSocket
-  sécurisé, par exemple sur ton serveur) dans **Réglages du relais**.
-- **Même Wi-Fi** : la page vient directement de ton téléphone. Les joueurs doivent être sur le même
-  Wi-Fi (ou sur ton partage de connexion). La première fois, iOS demande l'accès au réseau local :
-  réponds **Autoriser**.
+## Tournoi sur ce téléphone (sans Internet) : arbitrage en Wi-Fi
 
-Dans les deux cas, garde l'appli ouverte au premier plan pendant le tournoi (l'écran reste allumé tout
-seul ; branche le téléphone si ça dure). Si deux appareils saisissent en même temps sur le même match,
-le second est prévenu et voit le score à jour.
+Décoche **Tournoi en ligne** pour un tournoi gardé uniquement sur ton iPhone. Le bouton **QR codes
+d'arbitrage** affiche alors un QR par cible servi directement par ton téléphone : les joueurs doivent
+être sur le même Wi-Fi que toi (ou sur ton partage de connexion), et l'appli doit rester ouverte au
+premier plan. La première fois, iOS demande l'accès au réseau local : réponds **Autoriser**. Pour une
+partie hors tournoi, bouton **QR arbitrage** dans l'écran de la partie (même principe).
 
-### Mise en ligne de la page des joueurs (une seule fois)
+Dans tous les cas, si deux appareils saisissent en même temps sur le même match, le second est prévenu
+et voit le score à jour.
 
-Dans le dépôt GitHub : **Settings › Pages › Source : GitHub Actions**. Ensuite, chaque envoi sur `main`
-compile l'IPA et met la page à jour automatiquement.
+### Publication de la page des joueurs
+
+GitHub Pages doit être activé une fois : **Settings › Pages › Source : GitHub Actions**. Ensuite,
+chaque envoi sur `main` compile l'IPA et met la page à jour automatiquement.
 
 ## Contenu du projet
 
-- `Flechettes/web/index.html` : toute l'appli (interface, règles, tournois, stats, page d'arbitrage).
+- `Flechettes/web/index.html` : toute l'appli (interface, règles du jeu, tournois, stats, pages d'arbitrage et page publique).
+- `Flechettes/web/firebase-config.js` : configuration Firebase (publique) ; `firebase-rules.json` : règles de la base.
 - `Flechettes/WebAppView.swift` : affichage plein écran + pont natif (sauvegarde, voix, QR codes, copie).
 - `Flechettes/LocalServer.swift` : mini serveur HTTP local (port 8501) pour l'arbitrage en Wi-Fi.
 - `.github/workflows/build-ipa.yml` : compile l'IPA sur un Mac de GitHub et publie la page des joueurs.
